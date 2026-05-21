@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title>Aksesbilitas Transportasi</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/multi-style-layer.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/kecamatan_genteng_ar_1.js"></script>
+        <script src="data/KelurahanGentengkecamatan_genteng_ar_2.js"></script>
+        <script src="data/KelurahanKaliasinkecamatan_genteng_ar_3.js"></script>
+        <script src="data/KelurahanPenelehDissolve_4.js"></script>
+        <script src="data/KelurahanKetabangDissolve_5.js"></script>
+        <script src="data/KelurahanKapisariDissolve_6.js"></script>
+        <script src="data/KelurahanKaliasinDissolve_7.js"></script>
+        <script src="data/KelurahanGentengDissolve_8.js"></script>
+        <script src="data/KelurahanKapisarikecamatan_genteng_ar_9.js"></script>
+        <script src="data/KelurahanKetabangkecamatan_genteng_ar_10.js"></script>
+        <script src="data/KelurahanPenelehkecamatan_genteng_ar_11.js"></script>
+        <script src="data/jalan_clean_12.js"></script>
+        <script src="data/BufferedTitikHalte60m_13.js"></script>
+        <script src="data/IntersectionKLGenteng_14.js"></script>
+        <script src="data/Servicearealines400m_15.js"></script>
+        <script src="data/IntersectionKLPeneleh_16.js"></script>
+        <script src="data/IntersectionKLKetabang_17.js"></script>
+        <script src="data/IntersectionKLkapisari_18.js"></script>
+        <script src="data/IntersectionKLKaliasin_19.js"></script>
+        <script src="data/halte_pt_20.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-7.2779014656033585,112.72806105600901],[-7.240365031354975,112.76309782841788]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topright'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Aksesbilitas Transportasi</h2>';
+        };
+        title.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_Positronretina_0');
+        map.getPane('pane_Positronretina_0').style.zIndex = 400;
+        var layer_Positronretina_0 = L.tileLayer('https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png', {
+            pane: 'pane_Positronretina_0',
+            opacity: 1.0,
+            attribution: '<a href="https://cartodb.com/basemaps/">Map tiles by CartoDB, under CC BY 3.0. Data by OpenStreetMap, under ODbL.</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_Positronretina_0;
+        map.addLayer(layer_Positronretina_0);
+        function pop_kecamatan_genteng_ar_1(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_kecamatan_genteng_ar_1_0() {
+            return {
+                pane: 'pane_kecamatan_genteng_ar_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(164,113,88,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_kecamatan_genteng_ar_1');
+        map.getPane('pane_kecamatan_genteng_ar_1').style.zIndex = 401;
+        map.getPane('pane_kecamatan_genteng_ar_1').style['mix-blend-mode'] = 'normal';
+        var layer_kecamatan_genteng_ar_1 = new L.geoJson(json_kecamatan_genteng_ar_1, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_kecamatan_genteng_ar_1',
+            layerName: 'layer_kecamatan_genteng_ar_1',
+            pane: 'pane_kecamatan_genteng_ar_1',
+            onEachFeature: pop_kecamatan_genteng_ar_1,
+            style: style_kecamatan_genteng_ar_1_0,
+        });
+        bounds_group.addLayer(layer_kecamatan_genteng_ar_1);
+        map.addLayer(layer_kecamatan_genteng_ar_1);
+        function pop_KelurahanGentengkecamatan_genteng_ar_2(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['luas'] !== null ? autolinker.link(String(feature.properties['luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanGentengkecamatan_genteng_ar_2_0() {
+            return {
+                pane: 'pane_KelurahanGentengkecamatan_genteng_ar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanGentengkecamatan_genteng_ar_2');
+        map.getPane('pane_KelurahanGentengkecamatan_genteng_ar_2').style.zIndex = 402;
+        map.getPane('pane_KelurahanGentengkecamatan_genteng_ar_2').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanGentengkecamatan_genteng_ar_2 = new L.geoJson(json_KelurahanGentengkecamatan_genteng_ar_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanGentengkecamatan_genteng_ar_2',
+            layerName: 'layer_KelurahanGentengkecamatan_genteng_ar_2',
+            pane: 'pane_KelurahanGentengkecamatan_genteng_ar_2',
+            onEachFeature: pop_KelurahanGentengkecamatan_genteng_ar_2,
+            style: style_KelurahanGentengkecamatan_genteng_ar_2_0,
+        });
+        bounds_group.addLayer(layer_KelurahanGentengkecamatan_genteng_ar_2);
+        map.addLayer(layer_KelurahanGentengkecamatan_genteng_ar_2);
+        function pop_KelurahanKaliasinkecamatan_genteng_ar_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKaliasinkecamatan_genteng_ar_3_0() {
+            return {
+                pane: 'pane_KelurahanKaliasinkecamatan_genteng_ar_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(133,182,111,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKaliasinkecamatan_genteng_ar_3');
+        map.getPane('pane_KelurahanKaliasinkecamatan_genteng_ar_3').style.zIndex = 403;
+        map.getPane('pane_KelurahanKaliasinkecamatan_genteng_ar_3').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKaliasinkecamatan_genteng_ar_3 = new L.geoJson(json_KelurahanKaliasinkecamatan_genteng_ar_3, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKaliasinkecamatan_genteng_ar_3',
+            layerName: 'layer_KelurahanKaliasinkecamatan_genteng_ar_3',
+            pane: 'pane_KelurahanKaliasinkecamatan_genteng_ar_3',
+            onEachFeature: pop_KelurahanKaliasinkecamatan_genteng_ar_3,
+            style: style_KelurahanKaliasinkecamatan_genteng_ar_3_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKaliasinkecamatan_genteng_ar_3);
+        map.addLayer(layer_KelurahanKaliasinkecamatan_genteng_ar_3);
+        function pop_KelurahanPenelehDissolve_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas Keterjangkauan'] !== null ? autolinker.link(String(feature.properties['Luas Keterjangkauan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanPenelehDissolve_4_0() {
+            return {
+                pane: 'pane_KelurahanPenelehDissolve_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(133,182,111,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanPenelehDissolve_4');
+        map.getPane('pane_KelurahanPenelehDissolve_4').style.zIndex = 404;
+        map.getPane('pane_KelurahanPenelehDissolve_4').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanPenelehDissolve_4 = new L.geoJson(json_KelurahanPenelehDissolve_4, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanPenelehDissolve_4',
+            layerName: 'layer_KelurahanPenelehDissolve_4',
+            pane: 'pane_KelurahanPenelehDissolve_4',
+            onEachFeature: pop_KelurahanPenelehDissolve_4,
+            style: style_KelurahanPenelehDissolve_4_0,
+        });
+        bounds_group.addLayer(layer_KelurahanPenelehDissolve_4);
+        map.addLayer(layer_KelurahanPenelehDissolve_4);
+        function pop_KelurahanKetabangDissolve_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKetabangDissolve_5_0() {
+            return {
+                pane: 'pane_KelurahanKetabangDissolve_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKetabangDissolve_5');
+        map.getPane('pane_KelurahanKetabangDissolve_5').style.zIndex = 405;
+        map.getPane('pane_KelurahanKetabangDissolve_5').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKetabangDissolve_5 = new L.geoJson(json_KelurahanKetabangDissolve_5, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKetabangDissolve_5',
+            layerName: 'layer_KelurahanKetabangDissolve_5',
+            pane: 'pane_KelurahanKetabangDissolve_5',
+            onEachFeature: pop_KelurahanKetabangDissolve_5,
+            style: style_KelurahanKetabangDissolve_5_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKetabangDissolve_5);
+        map.addLayer(layer_KelurahanKetabangDissolve_5);
+        function pop_KelurahanKapisariDissolve_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKapisariDissolve_6_0() {
+            return {
+                pane: 'pane_KelurahanKapisariDissolve_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(243,166,178,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKapisariDissolve_6');
+        map.getPane('pane_KelurahanKapisariDissolve_6').style.zIndex = 406;
+        map.getPane('pane_KelurahanKapisariDissolve_6').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKapisariDissolve_6 = new L.geoJson(json_KelurahanKapisariDissolve_6, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKapisariDissolve_6',
+            layerName: 'layer_KelurahanKapisariDissolve_6',
+            pane: 'pane_KelurahanKapisariDissolve_6',
+            onEachFeature: pop_KelurahanKapisariDissolve_6,
+            style: style_KelurahanKapisariDissolve_6_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKapisariDissolve_6);
+        map.addLayer(layer_KelurahanKapisariDissolve_6);
+        function pop_KelurahanKaliasinDissolve_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKaliasinDissolve_7_0() {
+            return {
+                pane: 'pane_KelurahanKaliasinDissolve_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,113,141,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKaliasinDissolve_7');
+        map.getPane('pane_KelurahanKaliasinDissolve_7').style.zIndex = 407;
+        map.getPane('pane_KelurahanKaliasinDissolve_7').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKaliasinDissolve_7 = new L.geoJson(json_KelurahanKaliasinDissolve_7, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKaliasinDissolve_7',
+            layerName: 'layer_KelurahanKaliasinDissolve_7',
+            pane: 'pane_KelurahanKaliasinDissolve_7',
+            onEachFeature: pop_KelurahanKaliasinDissolve_7,
+            style: style_KelurahanKaliasinDissolve_7_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKaliasinDissolve_7);
+        map.addLayer(layer_KelurahanKaliasinDissolve_7);
+        function pop_KelurahanGentengDissolve_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['luas'] !== null ? autolinker.link(String(feature.properties['luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanGentengDissolve_8_0() {
+            return {
+                pane: 'pane_KelurahanGentengDissolve_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(183,72,75,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanGentengDissolve_8');
+        map.getPane('pane_KelurahanGentengDissolve_8').style.zIndex = 408;
+        map.getPane('pane_KelurahanGentengDissolve_8').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanGentengDissolve_8 = new L.geoJson(json_KelurahanGentengDissolve_8, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanGentengDissolve_8',
+            layerName: 'layer_KelurahanGentengDissolve_8',
+            pane: 'pane_KelurahanGentengDissolve_8',
+            onEachFeature: pop_KelurahanGentengDissolve_8,
+            style: style_KelurahanGentengDissolve_8_0,
+        });
+        bounds_group.addLayer(layer_KelurahanGentengDissolve_8);
+        map.addLayer(layer_KelurahanGentengDissolve_8);
+        function pop_KelurahanKapisarikecamatan_genteng_ar_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKapisarikecamatan_genteng_ar_9_0() {
+            return {
+                pane: 'pane_KelurahanKapisarikecamatan_genteng_ar_9',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(145,82,45,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKapisarikecamatan_genteng_ar_9');
+        map.getPane('pane_KelurahanKapisarikecamatan_genteng_ar_9').style.zIndex = 409;
+        map.getPane('pane_KelurahanKapisarikecamatan_genteng_ar_9').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKapisarikecamatan_genteng_ar_9 = new L.geoJson(json_KelurahanKapisarikecamatan_genteng_ar_9, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKapisarikecamatan_genteng_ar_9',
+            layerName: 'layer_KelurahanKapisarikecamatan_genteng_ar_9',
+            pane: 'pane_KelurahanKapisarikecamatan_genteng_ar_9',
+            onEachFeature: pop_KelurahanKapisarikecamatan_genteng_ar_9,
+            style: style_KelurahanKapisarikecamatan_genteng_ar_9_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKapisarikecamatan_genteng_ar_9);
+        map.addLayer(layer_KelurahanKapisarikecamatan_genteng_ar_9);
+        function pop_KelurahanKetabangkecamatan_genteng_ar_10(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanKetabangkecamatan_genteng_ar_10_0() {
+            return {
+                pane: 'pane_KelurahanKetabangkecamatan_genteng_ar_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(196,60,57,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanKetabangkecamatan_genteng_ar_10');
+        map.getPane('pane_KelurahanKetabangkecamatan_genteng_ar_10').style.zIndex = 410;
+        map.getPane('pane_KelurahanKetabangkecamatan_genteng_ar_10').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanKetabangkecamatan_genteng_ar_10 = new L.geoJson(json_KelurahanKetabangkecamatan_genteng_ar_10, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanKetabangkecamatan_genteng_ar_10',
+            layerName: 'layer_KelurahanKetabangkecamatan_genteng_ar_10',
+            pane: 'pane_KelurahanKetabangkecamatan_genteng_ar_10',
+            onEachFeature: pop_KelurahanKetabangkecamatan_genteng_ar_10,
+            style: style_KelurahanKetabangkecamatan_genteng_ar_10_0,
+        });
+        bounds_group.addLayer(layer_KelurahanKetabangkecamatan_genteng_ar_10);
+        map.addLayer(layer_KelurahanKetabangkecamatan_genteng_ar_10);
+        function pop_KelurahanPenelehkecamatan_genteng_ar_11(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas'] !== null ? autolinker.link(String(feature.properties['Luas']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KelurahanPenelehkecamatan_genteng_ar_11_0() {
+            return {
+                pane: 'pane_KelurahanPenelehkecamatan_genteng_ar_11',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(183,72,75,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_KelurahanPenelehkecamatan_genteng_ar_11');
+        map.getPane('pane_KelurahanPenelehkecamatan_genteng_ar_11').style.zIndex = 411;
+        map.getPane('pane_KelurahanPenelehkecamatan_genteng_ar_11').style['mix-blend-mode'] = 'normal';
+        var layer_KelurahanPenelehkecamatan_genteng_ar_11 = new L.geoJson(json_KelurahanPenelehkecamatan_genteng_ar_11, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KelurahanPenelehkecamatan_genteng_ar_11',
+            layerName: 'layer_KelurahanPenelehkecamatan_genteng_ar_11',
+            pane: 'pane_KelurahanPenelehkecamatan_genteng_ar_11',
+            onEachFeature: pop_KelurahanPenelehkecamatan_genteng_ar_11,
+            style: style_KelurahanPenelehkecamatan_genteng_ar_11_0,
+        });
+        bounds_group.addLayer(layer_KelurahanPenelehkecamatan_genteng_ar_11);
+        map.addLayer(layer_KelurahanPenelehkecamatan_genteng_ar_11);
+        function pop_jalan_clean_12(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['osm_id'] !== null ? autolinker.link(String(feature.properties['osm_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['bridge'] !== null ? autolinker.link(String(feature.properties['bridge']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['tunnel'] !== null ? autolinker.link(String(feature.properties['tunnel']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['width'] !== null ? autolinker.link(String(feature.properties['width']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['highway'] !== null ? autolinker.link(String(feature.properties['highway']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['surface'] !== null ? autolinker.link(String(feature.properties['surface']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['railway'] !== null ? autolinker.link(String(feature.properties['railway']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['layer'] !== null ? autolinker.link(String(feature.properties['layer']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['oneway'] !== null ? autolinker.link(String(feature.properties['oneway']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['smoothness'] !== null ? autolinker.link(String(feature.properties['smoothness']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_jalan_clean_12_0() {
+            return {
+                pane: 'pane_jalan_clean_12',
+                opacity: 1,
+                color: 'rgba(125,139,143,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_jalan_clean_12');
+        map.getPane('pane_jalan_clean_12').style.zIndex = 412;
+        map.getPane('pane_jalan_clean_12').style['mix-blend-mode'] = 'normal';
+        var layer_jalan_clean_12 = new L.geoJson(json_jalan_clean_12, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_jalan_clean_12',
+            layerName: 'layer_jalan_clean_12',
+            pane: 'pane_jalan_clean_12',
+            onEachFeature: pop_jalan_clean_12,
+            style: style_jalan_clean_12_0,
+        });
+        bounds_group.addLayer(layer_jalan_clean_12);
+        map.addLayer(layer_jalan_clean_12);
+        function pop_BufferedTitikHalte60m_13(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BufferedTitikHalte60m_13_0() {
+            return {
+                pane: 'pane_BufferedTitikHalte60m_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_BufferedTitikHalte60m_13');
+        map.getPane('pane_BufferedTitikHalte60m_13').style.zIndex = 413;
+        map.getPane('pane_BufferedTitikHalte60m_13').style['mix-blend-mode'] = 'normal';
+        var layer_BufferedTitikHalte60m_13 = new L.geoJson(json_BufferedTitikHalte60m_13, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_BufferedTitikHalte60m_13',
+            layerName: 'layer_BufferedTitikHalte60m_13',
+            pane: 'pane_BufferedTitikHalte60m_13',
+            onEachFeature: pop_BufferedTitikHalte60m_13,
+            style: style_BufferedTitikHalte60m_13_0,
+        });
+        bounds_group.addLayer(layer_BufferedTitikHalte60m_13);
+        map.addLayer(layer_BufferedTitikHalte60m_13);
+        function pop_IntersectionKLGenteng_14(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas Terjangkau'] !== null ? autolinker.link(String(feature.properties['Luas Terjangkau']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_IntersectionKLGenteng_14_0() {
+            return {
+                pane: 'pane_IntersectionKLGenteng_14',
+                opacity: 1,
+                color: 'rgba(255,245,240,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_IntersectionKLGenteng_14');
+        map.getPane('pane_IntersectionKLGenteng_14').style.zIndex = 414;
+        map.getPane('pane_IntersectionKLGenteng_14').style['mix-blend-mode'] = 'normal';
+        var layer_IntersectionKLGenteng_14 = new L.geoJson(json_IntersectionKLGenteng_14, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_IntersectionKLGenteng_14',
+            layerName: 'layer_IntersectionKLGenteng_14',
+            pane: 'pane_IntersectionKLGenteng_14',
+            onEachFeature: pop_IntersectionKLGenteng_14,
+            style: style_IntersectionKLGenteng_14_0,
+        });
+        bounds_group.addLayer(layer_IntersectionKLGenteng_14);
+        map.addLayer(layer_IntersectionKLGenteng_14);
+        function pop_Servicearealines400m_15(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Sumber</th>\
+                        <td>' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">start</th>\
+                        <td class="visible-with-data" id="start">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Servicearealines400m_15_0() {
+            return {
+                pane: 'pane_Servicearealines400m_15',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Servicearealines400m_15');
+        map.getPane('pane_Servicearealines400m_15').style.zIndex = 415;
+        map.getPane('pane_Servicearealines400m_15').style['mix-blend-mode'] = 'normal';
+        var layer_Servicearealines400m_15 = new L.geoJson(json_Servicearealines400m_15, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Servicearealines400m_15',
+            layerName: 'layer_Servicearealines400m_15',
+            pane: 'pane_Servicearealines400m_15',
+            onEachFeature: pop_Servicearealines400m_15,
+            style: style_Servicearealines400m_15_0,
+        });
+        bounds_group.addLayer(layer_Servicearealines400m_15);
+        map.addLayer(layer_Servicearealines400m_15);
+        function pop_IntersectionKLPeneleh_16(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas Terjangkau'] !== null ? autolinker.link(String(feature.properties['Luas Terjangkau']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_IntersectionKLPeneleh_16_0() {
+            return {
+                pane: 'pane_IntersectionKLPeneleh_16',
+                opacity: 1,
+                color: 'rgba(128,215,99,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_IntersectionKLPeneleh_16');
+        map.getPane('pane_IntersectionKLPeneleh_16').style.zIndex = 416;
+        map.getPane('pane_IntersectionKLPeneleh_16').style['mix-blend-mode'] = 'normal';
+        var layer_IntersectionKLPeneleh_16 = new L.geoJson(json_IntersectionKLPeneleh_16, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_IntersectionKLPeneleh_16',
+            layerName: 'layer_IntersectionKLPeneleh_16',
+            pane: 'pane_IntersectionKLPeneleh_16',
+            onEachFeature: pop_IntersectionKLPeneleh_16,
+            style: style_IntersectionKLPeneleh_16_0,
+        });
+        bounds_group.addLayer(layer_IntersectionKLPeneleh_16);
+        map.addLayer(layer_IntersectionKLPeneleh_16);
+        function pop_IntersectionKLKetabang_17(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_IntersectionKLKetabang_17_0() {
+            return {
+                pane: 'pane_IntersectionKLKetabang_17',
+                opacity: 1,
+                color: 'rgba(43,131,186,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_IntersectionKLKetabang_17');
+        map.getPane('pane_IntersectionKLKetabang_17').style.zIndex = 417;
+        map.getPane('pane_IntersectionKLKetabang_17').style['mix-blend-mode'] = 'normal';
+        var layer_IntersectionKLKetabang_17 = new L.geoJson(json_IntersectionKLKetabang_17, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_IntersectionKLKetabang_17',
+            layerName: 'layer_IntersectionKLKetabang_17',
+            pane: 'pane_IntersectionKLKetabang_17',
+            onEachFeature: pop_IntersectionKLKetabang_17,
+            style: style_IntersectionKLKetabang_17_0,
+        });
+        bounds_group.addLayer(layer_IntersectionKLKetabang_17);
+        map.addLayer(layer_IntersectionKLKetabang_17);
+        function pop_IntersectionKLkapisari_18(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_IntersectionKLkapisari_18_0() {
+            return {
+                pane: 'pane_IntersectionKLkapisari_18',
+                opacity: 1,
+                color: 'rgba(152,125,183,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_IntersectionKLkapisari_18');
+        map.getPane('pane_IntersectionKLkapisari_18').style.zIndex = 418;
+        map.getPane('pane_IntersectionKLkapisari_18').style['mix-blend-mode'] = 'normal';
+        var layer_IntersectionKLkapisari_18 = new L.geoJson(json_IntersectionKLkapisari_18, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_IntersectionKLkapisari_18',
+            layerName: 'layer_IntersectionKLkapisari_18',
+            pane: 'pane_IntersectionKLkapisari_18',
+            onEachFeature: pop_IntersectionKLkapisari_18,
+            style: style_IntersectionKLkapisari_18_0,
+        });
+        bounds_group.addLayer(layer_IntersectionKLkapisari_18);
+        map.addLayer(layer_IntersectionKLkapisari_18);
+        function pop_IntersectionKLKaliasin_19(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['type'] !== null ? autolinker.link(String(feature.properties['type']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['start'] !== null ? autolinker.link(String(feature.properties['start']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['full_id'] !== null ? autolinker.link(String(feature.properties['full_id']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kecamatan'] !== null ? autolinker.link(String(feature.properties['Kecamatan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Kelurahan'] !== null ? autolinker.link(String(feature.properties['Kelurahan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Luas Keterjangkauan'] !== null ? autolinker.link(String(feature.properties['Luas Keterjangkauan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_IntersectionKLKaliasin_19_0() {
+            return {
+                pane: 'pane_IntersectionKLKaliasin_19',
+                opacity: 1,
+                color: 'rgba(51,160,44,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_IntersectionKLKaliasin_19');
+        map.getPane('pane_IntersectionKLKaliasin_19').style.zIndex = 419;
+        map.getPane('pane_IntersectionKLKaliasin_19').style['mix-blend-mode'] = 'normal';
+        var layer_IntersectionKLKaliasin_19 = new L.geoJson(json_IntersectionKLKaliasin_19, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_IntersectionKLKaliasin_19',
+            layerName: 'layer_IntersectionKLKaliasin_19',
+            pane: 'pane_IntersectionKLKaliasin_19',
+            onEachFeature: pop_IntersectionKLKaliasin_19,
+            style: style_IntersectionKLKaliasin_19_0,
+        });
+        bounds_group.addLayer(layer_IntersectionKLKaliasin_19);
+        map.addLayer(layer_IntersectionKLKaliasin_19);
+        function pop_halte_pt_20(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['Nama_Halte'] !== null ? autolinker.link(String(feature.properties['Nama_Halte']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Sumber</th>\
+                        <td>' + (feature.properties['Sumber'] !== null ? autolinker.link(String(feature.properties['Sumber']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_halte_pt_20_0() {
+            return {
+                pane: 'pane_halte_pt_20',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/halte_pt_20.svg',
+            iconSize: [25.84, 25.84]
+        }),
+                interactive: true,
+            }
+        }
+        function style_halte_pt_20_1() {
+            return {
+                pane: 'pane_halte_pt_20',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/halte_pt_20.svg',
+            iconSize: [18.24, 18.24]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_halte_pt_20');
+        map.getPane('pane_halte_pt_20').style.zIndex = 420;
+        map.getPane('pane_halte_pt_20').style['mix-blend-mode'] = 'normal';
+        var layer_halte_pt_20 = new L.geoJson.multiStyle(json_halte_pt_20, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_halte_pt_20',
+            layerName: 'layer_halte_pt_20',
+            pane: 'pane_halte_pt_20',
+            onEachFeature: pop_halte_pt_20,
+            pointToLayers: [function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_halte_pt_20_0(feature));
+            },function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_halte_pt_20_1(feature));
+            },
+        ]});
+        bounds_group.addLayer(layer_halte_pt_20);
+        map.addLayer(layer_halte_pt_20);
+        var overlaysTree = [
+            {label: '<img src="legend/halte_pt_20.png" /> halte_pt', layer: layer_halte_pt_20},
+            {label: '<img src="legend/IntersectionKLKaliasin_19.png" /> Intersection KL Kaliasin', layer: layer_IntersectionKLKaliasin_19},
+            {label: '<img src="legend/IntersectionKLkapisari_18.png" /> Intersection KL kapisari', layer: layer_IntersectionKLkapisari_18},
+            {label: '<img src="legend/IntersectionKLKetabang_17.png" /> Intersection KL Ketabang', layer: layer_IntersectionKLKetabang_17},
+            {label: '<img src="legend/IntersectionKLPeneleh_16.png" /> Intersection KL Peneleh', layer: layer_IntersectionKLPeneleh_16},
+            {label: '<img src="legend/Servicearealines400m_15.png" /> Service area (lines) 400m', layer: layer_Servicearealines400m_15},
+            {label: '<img src="legend/IntersectionKLGenteng_14.png" /> Intersection KL Genteng', layer: layer_IntersectionKLGenteng_14},
+            {label: '<img src="legend/BufferedTitikHalte60m_13.png" /> Buffered Titik Halte 60 m', layer: layer_BufferedTitikHalte60m_13},
+            {label: '<img src="legend/jalan_clean_12.png" /> jalan_clean', layer: layer_jalan_clean_12},
+            {label: '<img src="legend/KelurahanPenelehkecamatan_genteng_ar_11.png" /> Kelurahan Peneleh — kecamatan_genteng_ar', layer: layer_KelurahanPenelehkecamatan_genteng_ar_11},
+            {label: '<img src="legend/KelurahanKetabangkecamatan_genteng_ar_10.png" /> Kelurahan Ketabang — kecamatan_genteng_ar', layer: layer_KelurahanKetabangkecamatan_genteng_ar_10},
+            {label: '<img src="legend/KelurahanKapisarikecamatan_genteng_ar_9.png" /> Kelurahan Kapisari — kecamatan_genteng_ar', layer: layer_KelurahanKapisarikecamatan_genteng_ar_9},
+            {label: '<img src="legend/KelurahanGentengDissolve_8.png" /> Kelurahan Genteng Dissolve', layer: layer_KelurahanGentengDissolve_8},
+            {label: '<img src="legend/KelurahanKaliasinDissolve_7.png" /> Kelurahan Kaliasin Dissolve', layer: layer_KelurahanKaliasinDissolve_7},
+            {label: '<img src="legend/KelurahanKapisariDissolve_6.png" /> Kelurahan Kapisari Dissolve', layer: layer_KelurahanKapisariDissolve_6},
+            {label: '<img src="legend/KelurahanKetabangDissolve_5.png" /> Kelurahan Ketabang Dissolve', layer: layer_KelurahanKetabangDissolve_5},
+            {label: '<img src="legend/KelurahanPenelehDissolve_4.png" /> Kelurahan Peneleh Dissolve', layer: layer_KelurahanPenelehDissolve_4},
+            {label: '<img src="legend/KelurahanKaliasinkecamatan_genteng_ar_3.png" /> Kelurahan Kaliasin — kecamatan_genteng_ar', layer: layer_KelurahanKaliasinkecamatan_genteng_ar_3},
+            {label: '<img src="legend/KelurahanGentengkecamatan_genteng_ar_2.png" /> Kelurahan Genteng — kecamatan_genteng_ar', layer: layer_KelurahanGentengkecamatan_genteng_ar_2},
+            {label: '<img src="legend/kecamatan_genteng_ar_1.png" /> kecamatan_genteng_ar', layer: layer_kecamatan_genteng_ar_1},
+            {label: "Positron (retina)", layer: layer_Positronretina_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        </script>        
+    </body>
+</html>
